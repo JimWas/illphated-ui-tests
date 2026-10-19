@@ -12,7 +12,9 @@
     "test:session": "SESSION_ENABLED=true playwright test tests/session.spec.ts --project=desktop",
     "test:update-snapshots": "playwright test tests/visual.spec.ts --update-snapshots",
     "merge-reports": "node --import tsx scripts/merge-reports.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:novita": "node --import tsx scripts/novita-sandbox.ts",
+    "test:novita:fleet": "node --import tsx scripts/novita-fleet.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
@@ -20,6 +22,7 @@
     "@types/node": "^22.15.30",
     "chrome-launcher": "^1.0.0",
     "lighthouse": "^12.8.1",
+    "novita-sandbox": "^2.1.1",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3"
   }

@@ -121,3 +121,22 @@ Create a Playwright setup project that signs in once, saves `storageState` to a 
 - `utils/`: browser monitoring, screenshots, reporting, and page loading
 - `test-data/`: discovered URL manifest and generated shards
 - `.github/workflows/`: event-driven and scheduled monitoring
+
+## Novita sandbox from your computer
+
+The `codex/novita-sandbox` branch adds a local launcher for the same tests in one remote Novita sandbox. It downloads reports and automatically terminates the sandbox. No GitHub Actions setup is needed. See [local Novita setup and usage](docs/novita.md).
+
+```sh
+npm run test:novita
+npm run test:novita -- --mode session --duration 60 --startup 5
+```
+
+Add `NOVITA_API_KEY` to a local, gitignored `.env` file first. The first command runs synthetic validation; the second runs Twitch playback monitoring. Live Novita quota is checked before creating a sandbox.
+
+For twenty remote sandboxes supervised by your MacBook:
+
+```sh
+npm run test:novita:fleet -- --count 20 --mode session --duration 60 --startup 5
+```
+
+The controller checks quota for the entire fleet first. Reports are saved separately for each sandbox. See the Novita guide for validation runs, costs, and stopping the fleet.
