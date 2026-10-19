@@ -65,9 +65,9 @@ if (values.cleanup) {
   try {
     await writeFile(idFile, JSON.stringify({ sandboxId: sandbox.sandboxId, config }, null, 2));
     console.log(`Sandbox: ${sandbox.sandboxId}`);
-    // The official base template supplies the CPU allocation; enlarge RAM for Chromium.
-    await sandbox.resize({ memoryMiB: 4096 });
+    // Keep the template allocation: memory hotplug is unavailable on some Novita hosts.
     const info = await sandbox.getInfo();
+    console.log(`Allocated ${info.cpuCount} vCPU and ${info.memoryMB} MiB RAM (no live resize)`);
     await writeFile(join(output, 'resources.json'), JSON.stringify({ cpuCount: info.cpuCount, memoryMB: info.memoryMB }, null, 2));
     if (info.cpuCount > 2 || info.memoryMB > 4096) throw new Error('Sandbox exceeds the runner resource ceiling (2 vCPU, 4 GiB).');
     const archive = join(temporary, 'source.tar');
@@ -93,7 +93,7 @@ npx playwright install --with-deps chromium
 npm run typecheck`, 10 * 60_000);
     try {
       const command = config.mode === 'validation'
-        ? 'npx playwright test --config validation/playwright.config.ts --reporter=list,html'
+        ? 'npx playwright test --config validation/playwright.config.ts --workers=1 --reporter=list,html'
         : 'npx playwright test tests/session.spec.ts --project=desktop --workers=1 --retries=0 --reporter=list,html';
       await run(`export PATH="/tmp/node-runtime/node_modules/node/bin:$PATH"\ncd ${work}\n${command}`, (config.mode === 'validation' ? 5 : config.duration + config.startup + 5) * 60_000, {
         CI: 'true', SESSION_ENABLED: 'true', BASE_URL: config.baseUrl,
