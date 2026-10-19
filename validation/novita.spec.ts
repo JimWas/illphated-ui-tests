@@ -34,3 +34,26 @@ test('local fleet dry-run previews twenty sandboxes without API credentials', ()
   expect(result.lifetimeMinutes).toBe(110);
   expect(result.maxVcpu).toBe(40);
 });
+
+import type { Novita } from 'novita-sandbox';
+import { ensureBrowserTemplate, browserTemplate } from '../utils/novita-template.js';
+
+test('browser template allocates memory before sandbox creation and reuses existing builds', async () => {
+  let builds = 0;
+  let options: unknown;
+  const definition = { setStartCmd: () => definition };
+  const client = { template: {
+    exists: async () => false,
+    new: () => ({ fromImage: () => definition }),
+    build: async (_definition: unknown, _name: string, settings: unknown) => {
+      builds += 1;
+      options = settings;
+      return { templateId: 'browser-template-id' };
+    }
+  } } as unknown as Novita;
+  expect(await ensureBrowserTemplate(client)).toBe('browser-template-id');
+  expect(options).toMatchObject({ cpuCount: 2, memoryMB: 4096 });
+  client.template.exists = async () => true;
+  expect(await ensureBrowserTemplate(client)).toBe(browserTemplate);
+  expect(builds).toBe(1);
+});
