@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
 import { join, resolve } from 'node:path';
 import { Novita } from 'novita-sandbox';
+import { ensureBrowserTemplate } from '../utils/novita-template.js';
 import { novitaConfig, validateNovitaQuota } from '../utils/novita-config.js';
 
 const output = resolve(process.env.NOVITA_OUTPUT_DIR ?? 'novita-results');
@@ -41,7 +42,8 @@ if (values.cleanup) {
   validateNovitaQuota(config, 1, quota);
   await mkdir(output, { recursive: true });
   const temporary = await mkdtemp(join(tmpdir(), 'novita-source-'));
-  const sandbox = await novita.sandbox.create('base', {
+  const template = process.env.NOVITA_TEMPLATE_ID ?? await ensureBrowserTemplate(novita);
+  const sandbox = await novita.sandbox.create(template, {
     timeoutMs: config.lifetimeMinutes * 60_000,
     secure: true,
     allowInternetAccess: true,
@@ -65,7 +67,7 @@ if (values.cleanup) {
   try {
     await writeFile(idFile, JSON.stringify({ sandboxId: sandbox.sandboxId, config }, null, 2));
     console.log(`Sandbox: ${sandbox.sandboxId}`);
-    // Keep the template allocation: memory hotplug is unavailable on some Novita hosts.
+    // Memory is allocated in the template at build time, never hotplugged.
     const info = await sandbox.getInfo();
     console.log(`Allocated ${info.cpuCount} vCPU and ${info.memoryMB} MiB RAM (no live resize)`);
     await writeFile(join(output, 'resources.json'), JSON.stringify({ cpuCount: info.cpuCount, memoryMB: info.memoryMB }, null, 2));

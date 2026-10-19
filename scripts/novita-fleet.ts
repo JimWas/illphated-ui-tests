@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Novita } from 'novita-sandbox';
+import { ensureBrowserTemplate } from '../utils/novita-template.js';
 import { novitaConfig, validateNovitaQuota } from '../utils/novita-config.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -42,6 +43,7 @@ if (values.cleanup) {
 } else {
   const quota = await novita.sandbox.getQuota();
   validateNovitaQuota(config, count, quota);
+  const template = await ensureBrowserTemplate(novita);
   const directory = resolve('novita-results', `fleet-${new Date().toISOString().replace(/[:.]/g, '-')}`);
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'fleet.json'), JSON.stringify({ count, config }, null, 2));
@@ -60,7 +62,7 @@ if (values.cleanup) {
       const number = index + 1;
       const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/novita-sandbox.ts', '--mode', config.mode,
         '--duration', String(config.duration), '--startup', String(config.startup)], {
-        env: { ...process.env, NOVITA_OUTPUT_DIR: join(directory, `sandbox-${number}`) },
+        env: { ...process.env, NOVITA_TEMPLATE_ID: template, NOVITA_OUTPUT_DIR: join(directory, `sandbox-${number}`) },
         stdio: ['ignore', 'pipe', 'pipe']
       });
       children.add(child);
