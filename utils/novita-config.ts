@@ -12,7 +12,7 @@ export function novitaConfig(env: NodeJS.ProcessEnv = process.env) {
   const lifetimeMinutes = mode === 'validation' ? 20 : duration + startup + 15;
   const target = new URL(env.BASE_URL ?? 'https://www.twitch.tv/strykerusa');
   if (!['https:', 'http:'].includes(target.protocol)) throw new Error('BASE_URL must use HTTP or HTTPS');
-  return { mode, duration, startup, lifetimeMinutes, baseUrl: target.href };
+  return { mode, duration, startup, lifetimeMinutes, baseUrl: target.href, checkMedia: env.SESSION_CHECK_MEDIA !== 'false' };
 }
 
 export function validateNovitaQuota(config: ReturnType<typeof novitaConfig>, count: number, quota: {

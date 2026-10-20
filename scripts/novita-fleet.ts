@@ -11,6 +11,7 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 const { values } = parseArgs({ options: {
   count: { type: 'string', default: '20' }, mode: { type: 'string', default: 'validation' },
   duration: { type: 'string', default: '60' }, startup: { type: 'string', default: '5' },
+  'page-only': { type: 'boolean' },
   'dry-run': { type: 'boolean' }, cleanup: { type: 'string' }, help: { type: 'boolean' }
 } });
 if (values.help) {
@@ -21,7 +22,8 @@ if (values.help) {
 const count = Number(values.count);
 if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error('--count must be an integer from 1 to 20');
 const config = novitaConfig({ ...process.env, NOVITA_MODE: values.mode,
-  SESSION_DURATION_MINUTES: values.duration, SESSION_START_TIMEOUT_MINUTES: values.startup });
+  SESSION_DURATION_MINUTES: values.duration, SESSION_START_TIMEOUT_MINUTES: values.startup,
+  SESSION_CHECK_MEDIA: values['page-only'] ? 'false' : process.env.SESSION_CHECK_MEDIA });
 if (values['dry-run']) {
   console.log(JSON.stringify({ count, ...config, maxVcpu: count * 2, maxMemoryGiB: count * 4 }, null, 2));
   process.exit(0);
@@ -62,7 +64,7 @@ if (values.cleanup) {
       const number = index + 1;
       const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/novita-sandbox.ts', '--mode', config.mode,
         '--duration', String(config.duration), '--startup', String(config.startup)], {
-        env: { ...process.env, NOVITA_TEMPLATE_ID: template, NOVITA_OUTPUT_DIR: join(directory, `sandbox-${number}`) },
+        env: { ...process.env, BASE_URL: config.baseUrl, SESSION_CHECK_MEDIA: String(config.checkMedia), NOVITA_TEMPLATE_ID: template, NOVITA_OUTPUT_DIR: join(directory, `sandbox-${number}`) },
         stdio: ['ignore', 'pipe', 'pipe']
       });
       children.add(child);

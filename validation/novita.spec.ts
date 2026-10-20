@@ -57,3 +57,13 @@ test('browser template allocates memory before sandbox creation and reuses exist
   expect(await ensureBrowserTemplate(client)).toBe(browserTemplate);
   expect(builds).toBe(1);
 });
+
+test('Docker launcher selects its target and disables Twitch media checks', () => {
+  const output = execFileSync('bash', ['run-novita-docker.sh', '--dry-run'], { encoding: 'utf8' });
+  const result = JSON.parse(output.slice(output.indexOf('{')));
+  expect(result.baseUrl).toBe('https://agentic-platform.docker.com/');
+  expect(result.checkMedia).toBe(false);
+  expect(result.count).toBe(1);
+  expect(result.duration).toBe(40);
+  expect(novitaConfig({}).checkMedia).toBe(true);
+});

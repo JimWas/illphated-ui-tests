@@ -70,3 +70,16 @@ npm run test:novita:fleet -- --cleanup novita-results/fleet-TIMESTAMP
 ```
 
 Use the actual folder name from the launch output. The remote hard lifetime remains a fallback if cleanup cannot reach Novita. Cleanup stops those sandboxes; it does not retrieve unfinished reports.
+
+## Docker Agentic Platform
+
+Run `./run-novita-docker.sh` for one 40-minute page-health session at https://agentic-platform.docker.com/. It checks navigation status, the URL, title, and uncaught page errors, and saves the session screenshot and reports. It does not require video or audio. Authentication redirects or access restrictions can fail the test; it does not sign in or exercise application workflows.
+
+Both launchers share the account's sandbox quota. To run both targets concurrently within a five-sandbox quota, use separate terminals:
+
+```sh
+./run-novita.sh --count 4
+./run-novita-docker.sh
+```
+
+Each fleet saves reports in a separate timestamped folder. Preview the Docker configuration without launching with `./run-novita-docker.sh --dry-run`.

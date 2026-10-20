@@ -15,8 +15,10 @@ const idFile = join(output, 'sandbox.json');
 if (existsSync('.env')) process.loadEnvFile('.env');
 const { values } = parseArgs({ options: {
   mode: { type: 'string' }, duration: { type: 'string' }, startup: { type: 'string' },
+  'page-only': { type: 'boolean' },
   'dry-run': { type: 'boolean' }, cleanup: { type: 'boolean' }, help: { type: 'boolean' }
 } });
+if (values['page-only']) process.env.SESSION_CHECK_MEDIA = 'false';
 if (values.mode) process.env.NOVITA_MODE = values.mode;
 if (values.duration) process.env.SESSION_DURATION_MINUTES = values.duration;
 if (values.startup) process.env.SESSION_START_TIMEOUT_MINUTES = values.startup;
@@ -100,6 +102,7 @@ npm run typecheck`, 10 * 60_000);
       await run(`export PATH="/tmp/node-runtime/node_modules/node/bin:$PATH"\ncd ${work}\n${command}`, (config.mode === 'validation' ? 5 : config.duration + config.startup + 5) * 60_000, {
         CI: 'true', SESSION_ENABLED: 'true', BASE_URL: config.baseUrl,
         SESSION_DURATION_MINUTES: String(config.duration), SESSION_START_TIMEOUT_MINUTES: String(config.startup),
+        SESSION_CHECK_MEDIA: String(config.checkMedia),
         PLAYWRIGHT_HTML_OPEN: 'never'
       });
     } finally {
