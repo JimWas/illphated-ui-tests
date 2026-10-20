@@ -38,7 +38,9 @@ The Console opens a separate interactive Shell terminal. The browser test runs h
 Inside a sandbox created with the updated launcher, view live playback output with:
 
 ```sh
-tail -f /tmp/illphated-ui-tests/session.log
+tail -F /tmp/illphated-ui-tests/session.log
 ```
 
 This file appears after installation when Playwright starts. Look for `Playback ready; dwell clock started` and `Session check #... passed` with elapsed/remaining minutes. Startup notices and playback failures also appear there. If access is denied, prefix the command with `sudo`. Cookie privacy notices are dismissed with a reject/necessary-only control or a Proceed notice button; optional tracking acceptance is not chosen.
+
+The launcher prints each setup failure immediately, saves `sandbox-N-failure.txt` and (when applicable) `sandbox-N-workload-error.txt` locally, and deletes that failed sandbox without waiting for other sessions. Throttled uploads are retried; remote processes use a fixed creation request ID and resume output polling without rerunning the command. During installation, inspect `/tmp/illphated-ui-tests/setup.log`. A missing project directory means setup has not reached project extraction; check the matching sandbox number in the Mac launcher rather than the unrelated Tini warning.

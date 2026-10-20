@@ -25,6 +25,15 @@ const client = new Sandboxes({ auth: oauth({
 type Sandbox = Awaited<ReturnType<typeof client.kits.launchAndWait>>;
 const sandboxes: { number: number; sandbox: Sandbox }[] = [];
 const failures: string[] = [];
+const deleted = new Set<string>();
+const cleanupOne = async (number: number, sandbox: Sandbox) => {
+  if (deleted.has(sandbox.name)) return;
+  const latest = await rateLimited(() => sandbox.refresh());
+  const deleting = await rateLimited(() => latest.delete({ force: true }));
+  await deleting?.waitUntilDeleted();
+  deleted.add(sandbox.name);
+  console.log(`[${number}] Deleted ${sandbox.name}`);
+};
 async function rateLimited<T>(operation: () => Promise<T>, creation = false): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     try { return await operation(); } catch (error) {
@@ -69,7 +78,7 @@ try {
     try {
       if (settings.mode !== 'shell') {
         // Stagger API setup while keeping all ten remote browsers concurrent.
-        await new Promise((done) => setTimeout(done, (number - 1) * 1_500));
+        await new Promise((done) => setTimeout(done, (number - 1) * 5_000));
         if (stopping) return;
         await runDockerWorkload(sandbox, settings, directory, number, workAbort.signal);
         return;
@@ -78,16 +87,21 @@ try {
       console.log(`[${number}] ${result.stdout.trim()}`);
       await writeFile(resolve(directory, `shell-check-${number}.txt`), result.stdout);
       if (result.exitCode !== 0) throw new Error(`Command exited ${result.exitCode}`);
-    } catch (error) { failures.push(`[${number}] Shell check failed: ${String(error)}`); }
+    } catch (error) {
+      const failure = `[${number}] ${settings.mode} failed: ${String(error)}`;
+      failures.push(failure);
+      console.error(failure);
+      await writeFile(resolve(directory, `sandbox-${number}-failure.txt`), failure);
+    } finally {
+      try { await cleanupOne(number, sandbox); }
+      catch (error) { console.error(`[${number}] Immediate cleanup failed; will retry: ${String(error)}`); }
+    }
   }));
 } finally {
   try {
     await Promise.all(sandboxes.map(async ({ number, sandbox }) => {
       try {
-        const latest = await rateLimited(() => sandbox.refresh());
-        const deleting = await rateLimited(() => latest.delete({ force: true }));
-        await deleting?.waitUntilDeleted();
-        console.log(`[${number}] Deleted ${sandbox.name}`);
+        await cleanupOne(number, sandbox);
       } catch (error) { failures.push(`[${number}] Cleanup failed for ${sandbox.name}: ${String(error)}`); }
     }));
     await writeFile(resolve(directory, 'summary.json'), JSON.stringify({ requested: count, created: sandboxes.length, stopped: stopping, failures }, null, 2));
