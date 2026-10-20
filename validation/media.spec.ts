@@ -128,3 +128,16 @@ test('prefers rejecting optional cookies and ignores unrelated page buttons', as
   const { dismissPlayerConsent } = await import('../utils/player-state.js');
   expect(await dismissPlayerConsent(page)).toBe('Reject all');
 });
+
+test('starts media through Twitch accessibility overlay rather than covered video', async ({ page }) => {
+  await page.setContent('<div style="position:relative;width:300px;height:160px"><video muted style="width:300px;height:160px"></video><div data-a-target="ax-overlay" style="position:absolute;inset:0"></div></div>');
+  await page.evaluate(() => {
+    document.querySelector('video')!.play = async () => { document.body.dataset.started = 'yes'; };
+    document.querySelector('[data-a-target="ax-overlay"]')!.addEventListener('click', () => { document.body.dataset.overlayClicked = 'yes'; });
+  });
+  const { startMedia } = await import('../utils/media.js');
+  await startMedia(page);
+  expect(await page.locator('body').getAttribute('data-overlay-clicked')).toBe('yes');
+  expect(await page.locator('body').getAttribute('data-started')).toBe('yes');
+  expect(await page.locator('video').evaluate((video) => (video as HTMLVideoElement).muted)).toBe(false);
+});

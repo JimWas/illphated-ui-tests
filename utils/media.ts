@@ -49,7 +49,10 @@ export async function startMedia(page: Page) {
   const video = page.locator('video:visible').first();
   await video.waitFor({ state: 'visible', timeout: 5_000 });
   // A real interaction permits audible playback under browser autoplay rules.
-  await video.click({ timeout: 5_000 });
+  // Twitch intentionally places its accessibility interaction layer over video.
+  const overlay = page.locator('[data-a-target="ax-overlay"]:visible').first();
+  if (await overlay.count()) await overlay.click({ timeout: 5_000 });
+  else await video.click({ timeout: 5_000 });
   await video.evaluate(async (element) => {
     const media = element as HTMLVideoElement;
     media.muted = false;
