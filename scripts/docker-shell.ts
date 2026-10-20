@@ -2,12 +2,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { Sandboxes, oauth, fileOAuthCredentialStore } from '@docker/sandboxes';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { dockerWorkload, runDockerWorkload } from '../utils/docker-workload.js';
 
-const { values } = parseArgs({ options: { count: { type: 'string', default: '1' }, 'dry-run': { type: 'boolean' } } });
+const { values } = parseArgs({ options: { count: { type: 'string', default: '10' }, mode: { type: 'string', default: 'session' }, duration: { type: 'string', default: '60' }, startup: { type: 'string', default: '5' }, 'dry-run': { type: 'boolean' } } });
 const count = Number(values.count);
 if (!Number.isInteger(count) || count < 1 || count > 10) throw new Error('--count must be an integer from 1 to 10');
+const settings = dockerWorkload(values.mode, values.duration, values.startup);
 if (values['dry-run']) {
-  console.log(JSON.stringify({ count, kit: 'shell', resources: 'small', checks: 'basic shell commands', deleteAfterCheck: true }, null, 2));
+  console.log(JSON.stringify({ count, kit: 'shell', resources: 'small', ...settings, deleteAfterCheck: true }, null, 2));
   process.exit(0);
 }
 const root = resolve('docker-results');
@@ -35,7 +37,8 @@ async function rateLimited<T>(operation: () => Promise<T>, creation = false): Pr
   }
 }
 let stopping = false;
-const stop = () => { stopping = true; console.log('Stop requested; finishing in-flight creation and deleting all created sandboxes.'); };
+const workAbort = new AbortController();
+const stop = () => { stopping = true; workAbort.abort(); console.log('Stop requested; finishing in-flight creation and deleting all created sandboxes.'); };
 process.once('SIGINT', stop);
 process.once('SIGTERM', stop);
 try {
@@ -45,7 +48,7 @@ try {
   const launch = async (number: number) => {
     try {
       const sandbox = await rateLimited(() => client.kits.launchAndWait('shell', {
-        resources: 'small', lifecycle: { timeoutMs: 60 * 60_000, onTimeout: 'delete' }
+        resources: 'small', lifecycle: { timeoutMs: settings.lifetimeMinutes * 60_000, onTimeout: 'delete' }
       }, { timeoutMs: 10 * 60_000 }), true);
       sandboxes.push({ number, sandbox });
       await writeFile(resolve(directory, `sandbox-${number}.json`), JSON.stringify({ name: sandbox.name }, null, 2));
@@ -64,6 +67,10 @@ try {
   console.log(`${sandboxes.length}/${count} sandboxes are running concurrently.`);
   if (!stopping) await Promise.all(sandboxes.map(async ({ number, sandbox }) => {
     try {
+      if (settings.mode !== 'shell') {
+        await runDockerWorkload(sandbox, settings, directory, number, workAbort.signal);
+        return;
+      }
       const result = await rateLimited(() => sandbox.processes.run({ args: ['sh', '-lc', 'set -e; echo "Docker Shell sandbox is working"; uname -s; node --version; free -m'] }, { timeoutMs: 60_000 }));
       console.log(`[${number}] ${result.stdout.trim()}`);
       await writeFile(resolve(directory, `shell-check-${number}.txt`), result.stdout);
