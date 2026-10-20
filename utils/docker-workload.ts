@@ -48,13 +48,13 @@ npm run typecheck`, 15 * 60_000);
   } finally {
     // Collect reports before deleting the sandbox, even when playback fails.
     try {
-      await run(`mkdir -p /tmp/docker-artifacts\ncd ${work}\nfor item in playwright-report test-results artifacts; do\n if [ -d "$item" ]; then cp -a "$item" /tmp/docker-artifacts/; fi\ndone`, 60_000, {}, new AbortController().signal);
-      const download = await sandbox.files.download('/tmp/docker-artifacts', { timeoutMs: 120_000 });
+      await run(`mkdir -p /tmp/docker-artifacts\ncd ${work}\nfor item in playwright-report test-results artifacts; do\n if [ -d "$item" ]; then cp -a "$item" /tmp/docker-artifacts/; fi\ndone\ntar -cf /tmp/docker-reports.tar -C /tmp/docker-artifacts .`, 60_000, {}, new AbortController().signal);
+      const download = await sandbox.files.download('/tmp/docker-reports.tar', { timeoutMs: 120_000 });
       try { await pipeline(Readable.from(download), createWriteStream(`${directory}/sandbox-${number}-reports.tar`)); }
       finally { await download.close(); }
     } catch (error) {
       await writeFile(`${directory}/sandbox-${number}-report-error.txt`, String(error));
-      console.error(`[${number}] Report collection failed: ${String(error)}`);
+      throw new Error(`Report collection failed: ${String(error)}`);
     }
   }
 }
