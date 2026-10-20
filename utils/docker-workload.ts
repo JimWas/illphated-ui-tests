@@ -39,7 +39,7 @@ npm run typecheck`, 15 * 60_000);
     console.log(`[${number}] Starting ${settings.mode}; requested dwell=${settings.minutes} minutes after healthy playback`);
     const heartbeat = setInterval(() => console.log(`[${number}] ${settings.mode} still running; waiting for remote test completion`), 30_000);
     try {
-      await run(`cd ${work}\n${command}`, (settings.minutes + settings.startMinutes + 5) * 60_000, {
+      await run(`set -o pipefail\ncd ${work}\n${command} 2>&1 | tee session.log`, (settings.minutes + settings.startMinutes + 5) * 60_000, {
         CI: 'true', SESSION_ENABLED: 'true', BASE_URL: 'https://www.twitch.tv/strykerusa',
         SESSION_DURATION_MINUTES: String(settings.minutes), SESSION_START_TIMEOUT_MINUTES: String(settings.startMinutes),
         SESSION_CHECK_MEDIA: 'true', PLAYWRIGHT_HTML_OPEN: 'never'
@@ -48,7 +48,7 @@ npm run typecheck`, 15 * 60_000);
   } finally {
     // Collect reports before deleting the sandbox, even when playback fails.
     try {
-      await run(`mkdir -p /tmp/docker-artifacts\ncd ${work}\nfor item in playwright-report test-results artifacts; do\n if [ -d "$item" ]; then cp -a "$item" /tmp/docker-artifacts/; fi\ndone\ntar -cf /tmp/docker-reports.tar -C /tmp/docker-artifacts .`, 60_000, {}, new AbortController().signal);
+      await run(`mkdir -p /tmp/docker-artifacts\ncd ${work}\nfor item in playwright-report test-results artifacts session.log; do\n if [ -e "$item" ]; then cp -a "$item" /tmp/docker-artifacts/; fi\ndone\ntar -cf /tmp/docker-reports.tar -C /tmp/docker-artifacts .`, 60_000, {}, new AbortController().signal);
       const download = await sandbox.files.download('/tmp/docker-reports.tar', { timeoutMs: 120_000 });
       try { await pipeline(Readable.from(download), createWriteStream(`${directory}/sandbox-${number}-reports.tar`)); }
       finally { await download.close(); }

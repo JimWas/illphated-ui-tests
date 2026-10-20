@@ -28,11 +28,14 @@ test('detects playing video and audio, silence, mute, and pause', async ({ page 
     };
   });
   await page.getByRole('button').click();
-  await checkMedia(page, 1_000);
+  await expect(async () => { await checkMedia(page, 1_000); }).toPass({ timeout: 5_000 });
   await page.evaluate(() => {
     (window as unknown as { fixtureGain: GainNode }).fixtureGain.gain.value = 0;
   });
-  await expect(checkMedia(page, 1_000)).rejects.toThrow('No non-silent audio');
+  // Captured audio may still contain buffered samples immediately after muting the source.
+  await expect(async () => {
+    await expect(checkMedia(page, 1_000)).rejects.toThrow('No non-silent audio');
+  }).toPass({ timeout: 5_000 });
   await page.locator('video').evaluate((video) => { (video as HTMLVideoElement).muted = true; });
   expect((await sampleMedia(page, 300)).muted).toBe(true);
   await page.locator('video').evaluate((video) => (video as HTMLVideoElement).pause());
@@ -107,4 +110,21 @@ test('session budget includes startup plus full dwell and supports over 60 minut
       if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
     }
   }
+});
+
+test('dismisses Twitch privacy notice with Proceed without accepting optional cookies', async ({ page }) => {
+  await page.setContent('<div role="dialog">Cookies and Advertising Choices<button>Proceed</button></div>');
+  await page.getByRole('button', { name: 'Proceed' }).evaluate((button) => {
+    button.addEventListener('click', () => button.parentElement!.remove());
+  });
+  const { dismissPlayerConsent } = await import('../utils/player-state.js');
+  expect((await inspectPlayer(page)).state).toBe('consent');
+  expect(await dismissPlayerConsent(page)).toBe('Proceed');
+  expect((await inspectPlayer(page)).state).toBe('missing');
+});
+
+test('prefers rejecting optional cookies and ignores unrelated page buttons', async ({ page }) => {
+  await page.setContent('<button>Proceed</button><div role="dialog">Cookie consent<button>Reject all</button><button>Proceed</button></div>');
+  const { dismissPlayerConsent } = await import('../utils/player-state.js');
+  expect(await dismissPlayerConsent(page)).toBe('Reject all');
 });

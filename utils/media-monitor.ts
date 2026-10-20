@@ -1,7 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { checkMedia, startMedia } from './media.js';
 import { resolveSessionStartupMs } from './session.js';
-import { inspectPlayer, interruptionExpired } from './player-state.js';
+import { inspectPlayer, interruptionExpired, dismissPlayerConsent } from './player-state.js';
 
 export function createMediaMonitor(page: Page, testInfo: TestInfo) {
   const history: unknown[] = [];
@@ -16,6 +16,17 @@ export function createMediaMonitor(page: Page, testInfo: TestInfo) {
         const before = await inspectPlayer(page);
         let media: unknown;
         try {
+          if (before.state === 'consent') {
+            const action = await dismissPlayerConsent(page);
+            if (action) {
+              await page.waitForTimeout(500);
+              const after = await inspectPlayer(page);
+              history.push({ at: new Date().toISOString(), attempt, startup, before, after, consentAction: action });
+              console.log(`Privacy notice action: ${action}; player state=${after.state}`);
+              if (after.state !== 'consent') continue;
+            }
+            throw new Error(`Player consent still blocking playback: ${before.evidence}`);
+          }
           if (before.state === 'ad') {
             adSince ??= Date.now();
             throw new Error('Advertisement visible; waiting for channel playback');

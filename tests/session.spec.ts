@@ -76,6 +76,7 @@ test.describe('session dwell', () => {
         if (mediaEnabled) {
           await mediaMonitor.check();
         }
+        console.log(`Session check #${checks} passed; elapsed=${((Date.now() - startedAt) / 60_000).toFixed(1)}m; remaining=${Math.max(0, (endsAt - Date.now()) / 60_000).toFixed(1)}m; url=${page.url()}`);
 
         if (problems.pageErrors.length) {
           expect(problems.pageErrors, 'Uncaught exceptions during session').toEqual([]);

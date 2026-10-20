@@ -2,6 +2,20 @@ import type { Page } from '@playwright/test';
 
 export type PlayerState = 'offline' | 'buffering' | 'ad' | 'consent' | 'error' | 'paused' | 'playing' | 'missing';
 
+/** Dismiss non-binding privacy notices without opting into optional tracking. */
+export async function dismissPlayerConsent(page: Page): Promise<string | undefined> {
+  const dialogs = page.locator('[role="dialog"], [data-a-target*="consent"], [data-test-selector*="consent"], [class*="consent-banner"]');
+  for (const label of [/^(Reject all|Reject optional cookies|Only necessary|Necessary only)$/i, /^(Proceed|Continue without accepting)$/i]) {
+    const button = dialogs.getByRole('button', { name: label }).filter({ visible: true }).first();
+    if (await button.count()) {
+      const action = (await button.innerText()).trim();
+      await button.click({ timeout: 5_000 });
+      return action;
+    }
+  }
+  return undefined;
+}
+
 /** Twitch's public page has no stable player-state API; retain the UI evidence used. */
 export async function inspectPlayer(page: Page): Promise<{ state: PlayerState; evidence: string }> {
   return page.evaluate(() => {

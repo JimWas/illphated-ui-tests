@@ -30,3 +30,15 @@ Preview without charges using `./run-docker.sh --dry-run`.
 Local Docker credentials and results are saved in the gitignored `docker-results/` folder. Each run has timestamped results, per-sandbox logs, report archives, sandbox IDs, and a summary. Playback reports include media failures, measurements, screenshots, and history. The launcher uploads committed project source only; credentials are not included.
 
 Press Ctrl+C once to request cleanup. In-flight creations finish before deletion. Remote work is interrupted and reports are collected when possible. If forcibly killed or disconnected, use the recorded sandbox names to stop remaining sandboxes in Docker's console. The remote delete timer remains a fallback. Ordinary completion deletes all recorded sandboxes.
+
+## Inspect a running sandbox
+
+The Console opens a separate interactive Shell terminal. The browser test runs headlessly through the SDK; that prompt will not show its output automatically. The Tini subreaper warning is separate from the playback test.
+
+Inside a sandbox created with the updated launcher, view live playback output with:
+
+```sh
+tail -f /tmp/illphated-ui-tests/session.log
+```
+
+This file appears after installation when Playwright starts. Look for `Playback ready; dwell clock started` and `Session check #... passed` with elapsed/remaining minutes. Startup notices and playback failures also appear there. If access is denied, prefix the command with `sudo`. Cookie privacy notices are dismissed with a reject/necessary-only control or a Proceed notice button; optional tracking acceptance is not chosen.
