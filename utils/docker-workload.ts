@@ -18,7 +18,7 @@ export function dockerWorkload(mode = 'session', duration = '60', startup = '5')
 export async function runDockerWorkload(sandbox: Sandbox, settings: ReturnType<typeof dockerWorkload>, directory: string, number: number, signal: AbortSignal) {
   const work = '/tmp/illphated-ui-tests';
   const run = async (script: string, timeoutMs: number, env: Record<string, string> = {}, abort = signal) => {
-    const result = await sandbox.processes.run({ user: 'root', args: ['bash', '-lc', script], env }, { timeoutMs, signal: abort, maxOutputBytes: 10 * 1024 * 1024 });
+    const result = await sandbox.processes.run({ user: 'root', args: ['bash', '-lc', script], env }, { timeoutMs, signal: abort, pollIntervalMs: 5_000, maxOutputBytes: 10 * 1024 * 1024 });
     await writeFile(`${directory}/sandbox-${number}-output.log`, `${result.stdout}\n${result.stderr}`, { flag: 'a' });
     console.log(`[${number}] ${result.stdout.trim()}`);
     if (result.exitCode !== 0) throw new Error(`Sandbox ${number} command exited ${result.exitCode}: ${result.stderr.slice(-2000)}`);

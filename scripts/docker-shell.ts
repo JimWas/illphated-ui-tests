@@ -68,6 +68,9 @@ try {
   if (!stopping) await Promise.all(sandboxes.map(async ({ number, sandbox }) => {
     try {
       if (settings.mode !== 'shell') {
+        // Stagger API setup while keeping all ten remote browsers concurrent.
+        await new Promise((done) => setTimeout(done, (number - 1) * 1_500));
+        if (stopping) return;
         await runDockerWorkload(sandbox, settings, directory, number, workAbort.signal);
         return;
       }
