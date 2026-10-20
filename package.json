@@ -14,10 +14,12 @@
     "merge-reports": "node --import tsx scripts/merge-reports.ts",
     "typecheck": "tsc --noEmit",
     "test:novita": "node --import tsx scripts/novita-sandbox.ts",
-    "test:novita:fleet": "node --import tsx scripts/novita-fleet.ts"
+    "test:novita:fleet": "node --import tsx scripts/novita-fleet.ts",
+    "test:docker:shell": "node --import tsx scripts/docker-shell.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
+    "@docker/sandboxes": "^0.53.0",
     "@playwright/test": "^1.54.1",
     "@types/node": "^22.15.30",
     "chrome-launcher": "^1.0.0",
