@@ -1,6 +1,6 @@
 # illphated-ui-tests
 
-Production-grade Playwright monitoring for [twitch.tv/strykerusa](https://www.twitch.tv/strykerusa). It combines browser health checks, responsive coverage, axe accessibility scans, Lighthouse audits, link validation, screenshots, and visual regression testing.
+Production-grade Playwright monitoring for web applications and media pages. It combines browser health checks, responsive coverage, axe accessibility scans, Lighthouse audits, link validation, screenshots, and visual regression testing.
 
 ## Install and run
 
@@ -13,20 +13,20 @@ npm run crawl
 npm test
 ```
 
-The crawler renders the target in Chromium and writes `test-data/pages.json`. It supports internal links and nested sitemaps, but this workflow sets `MAX_PAGES=1` so all 20 forced shards test the requested Twitch channel rather than crawling Twitch's entire platform. Configure it with `BASE_URL`, `MAX_PAGES`, `CRAWL_TIMEOUT_MS`, and `CRAWL_CONCURRENCY`.
+The crawler renders the target in Chromium and writes `test-data/pages.json`. It supports internal links and nested sitemaps, but this workflow sets `MAX_PAGES=1` so all 20 forced shards test the requested target URL rather than crawling the entire site. Configure it with `BASE_URL`, `MAX_PAGES`, `CRAWL_TIMEOUT_MS`, and `CRAWL_CONCURRENCY`.
 
 ### Stay on BASE_URL (20–240 minute session)
 
 To keep a live Chromium tab on the target URL for a sustained session (without crawling away), run:
 
 ```bash
-BASE_URL=https://www.twitch.tv/strykerusa SESSION_DURATION_MINUTES=30 npm run test:session
+BASE_URL=https://example.com SESSION_DURATION_MINUTES=30 npm run test:session
 ```
 
 - Duration defaults to **60** minutes and is clamped to **20–240** minutes.
 - Set `SESSION_ALLOW_ANY_DURATION=true` only if you intentionally need outside that range.
 - The session re-checks every 30s (`SESSION_CHECK_INTERVAL_MS`) that the tab is still on `BASE_URL` and that the document still has a title; uncaught page exceptions fail the run.
-- Session mode also starts and unmutes the first visible video and checks playback throughout the session. Each check samples 10 seconds: playback time and decoded video frames must advance, and a captured audio track must contain a non-silent signal. Visible Twitch indicators distinguish offline channels, buffering, advertisements, consent prompts, and player errors (best-effort selectors and English text; Twitch UI changes may require updates). Cookie notices are dismissed using Reject all/necessary-only options when available, or the notice’s Proceed button; optional-cookie acceptance is not selected. Unrecognized consent prompts remain explicit failures. Normal playback interruptions fail only after three consecutive unsuccessful checks or 90 seconds without recovery, whichever comes first; successful checks reset the failure streak. Failed checks retry after five seconds. Startup waits up to 30 minutes for playback (`SESSION_START_TIMEOUT_MINUTES`, configurable up to 60). The requested dwell begins only after video and audio checks pass. During dwell, advertisements get up to three minutes to clear, with a hard three-minute cap per recovery episode even if states alternate. Ads are not accepted as healthy channel playback. Offline channels and persistent player or audio failures still fail after their recovery window. Each unsuccessful check attaches its state, measurements when available, error, and a screenshot; the full timestamped media history is attached even if startup fails. Screenshot capture failures are recorded separately. These attachments are included in the existing GitHub combined report and shard artifacts. These checks confirm browser media output, not physical speakers, and a replay can satisfy them; they do not establish that the channel is live. Set `SESSION_CHECK_MEDIA=false` to use page-only monitoring. Audio capture uses Chromium's media capture API and may be unavailable for protected or cross-origin media.
+- Session mode also starts and unmutes the first visible video and checks playback throughout the session. Each check samples 10 seconds: playback time and decoded video frames must advance, and a captured audio track must contain a non-silent signal. Visible player indicators distinguish offline streams, buffering, advertisements, consent prompts, and player errors (best-effort selectors and English text; player UI changes may require updates). Cookie notices are dismissed using Reject all/necessary-only options when available, or the notice’s Proceed button; optional-cookie acceptance is not selected. Unrecognized consent prompts remain explicit failures. Normal playback interruptions fail only after three consecutive unsuccessful checks or 90 seconds without recovery, whichever comes first; successful checks reset the failure streak. Failed checks retry after five seconds. Startup waits up to 30 minutes for playback (`SESSION_START_TIMEOUT_MINUTES`, configurable up to 60). The requested dwell begins only after video and audio checks pass. During dwell, advertisements get up to three minutes to clear, with a hard three-minute cap per recovery episode even if states alternate. Ads are not accepted as healthy playback. Offline streams and persistent player or audio failures still fail after their recovery window. Each unsuccessful check attaches its state, measurements when available, error, and a screenshot; the full timestamped media history is attached even if startup fails. Screenshot capture failures are recorded separately. These attachments are included in the existing GitHub combined report and shard artifacts. These checks confirm browser media output, not physical speakers, and a replay can satisfy them; they do not establish that the stream is live. Set `SESSION_CHECK_MEDIA=false` to use page-only monitoring. Audio capture uses Chromium's media capture API and may be unavailable for protected or cross-origin media.
 - Run the isolated synthetic playback checks with `npx playwright test --config validation/playwright.config.ts`.
 - Default `npm test` stays fast: the long session is **opt-in** via `npm run test:session` (or `SESSION_ENABLED=true`).
 - Playwright’s default per-test timeout is **60 seconds**. Session mode raises that automatically (startup wait + duration + 5 minute buffer) so the dwell is not killed at 60s.
@@ -96,10 +96,10 @@ No notification step runs when its secret is absent or the tests pass.
 
 | Variable | Default | Purpose |
 |---|---:|---|
-| `BASE_URL` | `https://www.twitch.tv/strykerusa` | Target channel URL |
+| `BASE_URL` | `https://example.com` | Target URL |
 | `PAGES_FILE` | `test-data/pages.json` | Test URL input |
 | `SHARD_COUNT` | `20` | Exact number of concurrent shard jobs |
-| `MAX_PAGES` | `1` | Crawl safety limit; prevents platform-wide Twitch crawling |
+| `MAX_PAGES` | `1` | Crawl safety limit; prevents site-wide crawling |
 | `TEST_TIMEOUT_MS` | `60000` | Per-test timeout (ms). Auto-raised when `SESSION_ENABLED=true` |
 | `LIGHTHOUSE_MIN_SCORE` | `0.70` | Category threshold |
 | `MAX_DIFF_PIXEL_RATIO` | `0.01` | Visual tolerance |
@@ -131,7 +131,7 @@ npm run test:novita
 npm run test:novita -- --mode session --duration 60 --startup 5
 ```
 
-Add `NOVITA_API_KEY` to a local, gitignored `.env` file first. The first command runs synthetic validation; the second runs Twitch playback monitoring. Live Novita quota is checked before creating a sandbox.
+Add `NOVITA_API_KEY` to a local, gitignored `.env` file first. The first command runs synthetic validation; the second runs media playback monitoring. Live Novita quota is checked before creating a sandbox.
 
 For twenty remote sandboxes supervised by your MacBook:
 
