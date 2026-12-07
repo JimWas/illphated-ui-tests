@@ -23,7 +23,7 @@ export default defineConfig({
     : [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   outputDir: process.env.TEST_RESULTS_DIR ?? 'test-results',
   use: {
-    baseURL: process.env.BASE_URL ?? 'https://www.twitch.tv/strykerusa',
+    baseURL: process.env.BASE_URL ?? 'https://rumble.com/v6x1cl6-free-starlink-illphated-httpswww.starlink.comresidentialreferralrc-3795637-.html',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
     ignoreHTTPSErrors: false,
