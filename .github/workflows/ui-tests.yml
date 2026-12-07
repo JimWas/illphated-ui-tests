@@ -30,6 +30,11 @@ on:
         type: number
         required: true
         default: 60
+      custom_url:
+        description: Custom URL to test (leave blank to use default BASE_URL)
+        type: string
+        required: false
+        default: ''
   workflow_call:
     inputs:
       session_enabled:
@@ -47,7 +52,7 @@ permissions:
   contents: read
 
 env:
-  BASE_URL: https://www.twitch.tv/strykerusa
+  BASE_URL: ${{ inputs.custom_url || 'https://rumble.com/v6x1cl6-free-starlink-illphated-httpswww.starlink.comresidentialreferralrc-3795637-.html' }}
   MAX_PAGES: 1
   SHARD_COUNT: 20
   LIGHTHOUSE_MIN_SCORE: 0.70
